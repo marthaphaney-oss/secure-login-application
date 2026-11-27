@@ -1,0 +1,326 @@
+/* =========================================================
+   SecureLogin styles
+   1. Tokens (colors, type, spacing) - dark is the default
+   2. Base
+   3. Components (buttons, fields, alerts, panels...)
+   4. Layouts (auth screens, app shell)
+   5. Responsive + reduced motion
+   Change a color or font ONCE in section 1 and the whole app follows.
+   ========================================================= */
+
+/* ---------- 1. Tokens ---------- */
+:root,
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --bg: #121821;          /* page */
+  --panel: #1a2230;       /* sidebar, panels, dialogs */
+  --panel-2: #212b3c;     /* hover / selected */
+  --field: #141b26;       /* input background */
+  --line: #2d394d;        /* hairlines */
+  --line-strong: #455570; /* input + button borders */
+
+  --text: #e9eef6;
+  --text-2: #9fb0c7;      /* secondary text */
+
+  --accent: #d2aa5c;      /* brass: primary buttons */
+  --accent-hover: #e0ba6e;
+  --on-accent: #1b1406;   /* text on top of the accent */
+  --accent-text: #e0b866; /* the accent used AS text (links) */
+
+  --danger: #f2707b;
+  --danger-bg: rgba(242, 112, 123, 0.12);
+  --danger-line: rgba(242, 112, 123, 0.45);
+  --success: #5cc4a8;
+  --success-bg: rgba(92, 196, 168, 0.12);
+
+  --focus: #e0b866;
+  --shadow: 0 24px 60px -20px rgba(0, 0, 0, 0.6);
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+
+  --bg: #eef1f6;
+  --panel: #ffffff;
+  --panel-2: #f1f4f9;
+  --field: #ffffff;
+  --line: #dde3ec;
+  --line-strong: #aab6c8;
+
+  --text: #16202e;
+  --text-2: #52627a;
+
+  --accent: #c19536;
+  --accent-hover: #b0852b;
+  --on-accent: #1b1406;
+  --accent-text: #805a0c;
+
+  --danger: #c0283a;
+  --danger-bg: rgba(192, 40, 58, 0.08);
+  --danger-line: rgba(192, 40, 58, 0.4);
+  --success: #0f7a63;
+  --success-bg: rgba(15, 122, 99, 0.09);
+
+  --focus: #805a0c;
+  --shadow: 0 24px 60px -24px rgba(22, 32, 46, 0.25);
+}
+
+:root {
+  --font-ui: "Bricolage Grotesque", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+
+  --radius-sm: 6px;  /* badges */
+  --radius: 8px;     /* buttons, inputs, alerts */
+  --radius-lg: 12px; /* panels, dialogs */
+}
+
+/* ---------- 2. Base ---------- */
+*, *::before, *::after { box-sizing: border-box; }
+* { margin: 0; }
+
+body {
+  font-family: var(--font-ui);
+  font-size: 1rem;
+  line-height: 1.55;
+  background: var(--bg);
+  color: var(--text);
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3 { font-weight: 600; letter-spacing: -0.015em; line-height: 1.2; }
+h1 { font-size: 1.75rem; }
+h2 { font-size: 1.1rem; }
+p { color: var(--text-2); max-width: 62ch; }
+ul { padding: 0; }
+strong { color: var(--text); font-weight: 600; }
+
+a { color: var(--accent-text); }
+
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+/* ---------- 3. Components ---------- */
+
+/* Buttons: .btn is primary; add a modifier for the others */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem;
+  padding: 0.65rem 1.1rem;
+  font: inherit; font-weight: 600; line-height: 1.2;
+  background: var(--accent); color: var(--on-accent);
+  border: 1px solid transparent; border-radius: var(--radius);
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+}
+.btn:hover { background: var(--accent-hover); }
+.btn:active { transform: translateY(1px); }
+.btn:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
+.btn-block { width: 100%; }
+.btn-sm { padding: 0.4rem 0.75rem; font-size: 0.875rem; }
+
+.btn-secondary { background: transparent; color: var(--text); border-color: var(--line-strong); }
+.btn-secondary:hover { background: var(--panel-2); }
+
+.btn-danger { background: transparent; color: var(--danger); border-color: var(--danger-line); }
+.btn-danger:hover { background: var(--danger-bg); }
+.btn-danger-solid { background: var(--danger); color: #fff; }
+.btn-danger-solid:hover { background: var(--danger); filter: brightness(0.92); }
+
+.btn-link {
+  background: none; border: 0; padding: 0;
+  font: inherit; font-weight: 500;
+  color: var(--accent-text); text-decoration: underline; text-underline-offset: 3px;
+  cursor: pointer;
+}
+.btn-link:hover { text-decoration-thickness: 2px; }
+
+/* Fields: a visible label above every input */
+.field { display: grid; gap: 0.4rem; margin-bottom: 1.1rem; }
+.field label { font-size: 0.875rem; font-weight: 600; color: var(--text); }
+.hint { font-size: 0.8125rem; color: var(--text-2); }
+
+input {
+  width: 100%;
+  padding: 0.7rem 0.85rem;
+  font: inherit; color: var(--text);
+  background: var(--field);
+  border: 1px solid var(--line-strong); border-radius: var(--radius);
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+input::placeholder { color: var(--text-2); opacity: 0.7; }
+input:focus-visible { outline: none; border-color: var(--focus); box-shadow: 0 0 0 3px color-mix(in srgb, var(--focus) 28%, transparent); }
+
+/* The code boxes: big, monospaced, spaced like separate cells */
+.code-input {
+  font-family: var(--font-mono);
+  font-size: 1.6rem;
+  letter-spacing: 0.5em;
+  padding-left: calc(0.85rem + 0.5em); /* balances the trailing letter-spacing */
+  text-align: center;
+}
+.code-input.is-backup { font-size: 1.25rem; letter-spacing: 0.3em; padding-left: calc(0.85rem + 0.3em); }
+
+/* Alerts */
+.alert {
+  margin-bottom: 1.25rem; padding: 0.75rem 1rem;
+  font-size: 0.9rem; line-height: 1.45;
+  border: 1px solid; border-left-width: 3px; border-radius: var(--radius);
+}
+.alert-error   { color: var(--danger);  background: var(--danger-bg);  border-color: var(--danger-line); }
+.alert-success { color: var(--success); background: var(--success-bg); border-color: color-mix(in srgb, var(--success) 40%, transparent); }
+
+/* Panels: one quiet container, no shadow */
+.panel {
+  padding: 1.5rem;
+  background: var(--panel);
+  border: 1px solid var(--line); border-radius: var(--radius-lg);
+}
+.panel > h2 { margin-bottom: 1rem; }
+.panel + .panel { margin-top: 1.5rem; }
+
+/* Badges */
+.badge {
+  display: inline-block;
+  padding: 0.12rem 0.5rem;
+  font-size: 0.8125rem; font-weight: 600;
+  color: var(--text-2);
+  background: var(--panel-2); border: 1px solid var(--line); border-radius: var(--radius-sm);
+}
+.badge-ok { color: var(--success); background: var(--success-bg); border-color: transparent; }
+.badges { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+
+/* Facts: a label/value list separated by hairlines */
+.facts > div {
+  display: flex; justify-content: space-between; align-items: baseline; gap: 1.5rem;
+  padding: 0.8rem 0; border-top: 1px solid var(--line);
+}
+.facts > div:first-child { border-top: 0; padding-top: 0; }
+.facts dt { color: var(--text-2); }
+.facts dd { text-align: right; font-weight: 500; }
+
+/* Little layout helpers */
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; }
+.stack > * + * { margin-top: 1rem; }
+.muted { color: var(--text-2); }
+
+/* Backup codes */
+.codes {
+  display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.5rem 1rem;
+  margin: 1rem 0 1.25rem; padding: 1rem 1.25rem; list-style: none;
+  font-family: var(--font-mono); font-size: 1.05rem;
+  background: var(--field);
+  border: 1px dashed var(--line-strong); border-radius: var(--radius);
+}
+
+.qr { display: block; margin: 1rem 0; border-radius: var(--radius); border: 4px solid #fff; }
+
+/* Users list */
+.user-list { list-style: none; }
+.user-list li {
+  display: flex; justify-content: space-between; align-items: center; gap: 1rem;
+  padding: 0.85rem 0; border-top: 1px solid var(--line);
+}
+.user-list li:first-child { border-top: 0; }
+.user-list strong { display: block; margin-bottom: 0.3rem; }
+
+/* Confirm dialog (native <dialog>) */
+dialog {
+  width: calc(100% - 2rem); max-width: 26rem;
+  margin: auto; padding: 1.5rem;
+  color: var(--text); background: var(--panel);
+  border: 1px solid var(--line-strong); border-radius: var(--radius-lg);
+  box-shadow: var(--shadow);
+}
+dialog::backdrop { background: rgba(8, 12, 18, 0.6); }
+dialog h2 { margin-bottom: 0.5rem; }
+dialog p { margin-bottom: 1.5rem; }
+dialog .row { justify-content: flex-end; }
+
+/* ---------- 4. Layouts ---------- */
+
+/* Auth screens: brand panel on the left, form on the right */
+.auth { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); min-height: 100vh; }
+
+.auth-brand {
+  position: relative; overflow: hidden;
+  display: flex; flex-direction: column; justify-content: space-between; gap: 2rem;
+  padding: 3rem;
+  background: #0d1219; color: #e9eef6;   /* stays dark in both themes */
+}
+.auth-brand p { color: #9fb0c7; }
+.auth-brand h1 { font-size: 2.1rem; max-width: 16ch; margin-bottom: 1.25rem; }
+.auth-brand ul { list-style: none; display: grid; gap: 0.6rem; color: #c3cfdf; }
+.auth-brand li { padding-left: 1.1rem; position: relative; }
+.auth-brand li::before { content: ""; position: absolute; left: 0; top: 0.65em; width: 0.5rem; height: 2px; background: #d2aa5c; }
+
+/* The key: it draws itself once on load */
+.key { width: 108%; max-width: 680px; height: auto; }
+.key path, .key circle { fill: none; stroke: #d2aa5c; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.key .draw { stroke-dasharray: 1; stroke-dashoffset: 1; animation: draw-key 2.2s cubic-bezier(0.4, 0, 0.2, 1) 0.2s forwards; }
+@keyframes draw-key { to { stroke-dashoffset: 0; } }
+
+.auth-main { position: relative; display: grid; place-items: center; padding: 4rem 1.5rem 2rem; }
+.auth-card { width: 100%; max-width: 24rem; }
+.auth-card h1 { margin-bottom: 0.5rem; }
+.auth-card > p { margin-bottom: 1.75rem; }
+.auth-theme { position: absolute; top: 1rem; right: 1rem; }
+
+.brand { display: inline-flex; align-items: center; gap: 0.6rem; font-weight: 700; font-size: 1.1rem; letter-spacing: -0.01em; }
+.brand svg { width: 1.5rem; height: 1.5rem; }
+.brand svg circle, .brand svg path { fill: var(--accent); }
+
+/* App shell: sidebar + page */
+.app { display: grid; grid-template-columns: 17rem minmax(0, 1fr); min-height: 100vh; }
+
+.sidebar {
+  position: sticky; top: 0; height: 100vh;
+  display: flex; flex-direction: column; gap: 1.75rem;
+  padding: 1.5rem 1rem;
+  background: var(--panel); border-right: 1px solid var(--line);
+}
+.sidebar .who { margin-top: 0.75rem; padding-left: 0.1rem; font-size: 0.9rem; color: var(--text-2); overflow-wrap: anywhere; }
+.nav { display: grid; gap: 0.25rem; }
+.nav a {
+  padding: 0.6rem 0.85rem;
+  font-weight: 500; color: var(--text-2); text-decoration: none;
+  border-radius: var(--radius);
+}
+.nav a:hover { background: var(--panel-2); color: var(--text); }
+.nav a.active { background: var(--panel-2); color: var(--text); box-shadow: inset 3px 0 0 var(--accent); }
+.sidebar-foot { margin-top: auto; display: grid; gap: 0.5rem; }
+
+.page { width: 100%; max-width: 60rem; padding: 3rem 2.5rem 4rem; }
+.page h1 { margin-bottom: 1.5rem; }
+.grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr)); gap: 1.5rem; align-items: start; }
+.grid-2 > .panel + .panel { margin-top: 0; }
+
+.loading { min-height: 100vh; display: grid; place-items: center; color: var(--text-2); }
+
+/* ---------- 5. Responsive + reduced motion ---------- */
+@media (max-width: 860px) {
+  .auth { grid-template-columns: 1fr; min-height: 0; }
+  .auth-brand { padding: 1.25rem 1.5rem; }
+  .auth-brand .brand-body, .auth-brand .key { display: none; }
+  .auth-main { padding-top: 4rem; align-items: start; min-height: calc(100vh - 4.5rem); }
+  .auth-theme { top: 0.75rem; }
+
+  .app { grid-template-columns: 1fr; }
+  .sidebar {
+    position: static; height: auto;
+    flex-direction: row; flex-wrap: wrap; align-items: center; gap: 0.75rem 1rem;
+    padding: 0.85rem 1rem;
+    border-right: 0; border-bottom: 1px solid var(--line);
+  }
+  .sidebar .who { display: none; }
+  .nav { order: 3; width: 100%; display: flex; overflow-x: auto; gap: 0.25rem; }
+  .nav a { white-space: nowrap; }
+  .nav a.active { box-shadow: inset 0 -3px 0 var(--accent); border-radius: var(--radius) var(--radius) 0 0; }
+  .sidebar-foot { margin: 0 0 0 auto; display: flex; gap: 0.5rem; }
+  .page { padding: 1.75rem 1rem 3rem; }
+  .facts > div { flex-direction: column; gap: 0.15rem; }
+  .facts dd { text-align: left; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; }
+  .key .draw { stroke-dashoffset: 0; }
+}
