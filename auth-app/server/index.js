@@ -7,6 +7,8 @@ import routes from "./routes.js";
 import { startCleanup } from "./auth.js";
 import { notFound, errorHandler } from "./http.js";
 import { isProd } from "./config.js";
+import { seedAdmin } from "./seed.js";
+import { findClientBuild, serveClient } from "./web.js";
 
 const app = express();
 
@@ -20,7 +22,15 @@ if (process.env.TRUST_PROXY) app.set("trust proxy", Number(process.env.TRUST_PRO
 
 // helmet adds security headers (no sniffing of content types, no framing,
 // HSTS on https...) and removes the "X-Powered-By: Express" giveaway.
-app.use(helmet());
+// If a built client exists, its inline theme script is allowed by hash (see web.js)
+const client = findClientBuild();
+app.use(
+  helmet({
+    contentSecurityPolicy: client
+      ? { directives: { "script-src": ["'self'", ...client.hashes] } }
+      : undefined, // no client build (API only): helmet's strict defaults
+  })
+);
 
 app.use(express.json({ limit: "10kb" })); // auth bodies are tiny; refuse big ones
 app.use(cookieParser());
@@ -45,9 +55,11 @@ app.use("/api", routes);
 
 // Order matters: these two go AFTER all routes.
 app.use("/api", notFound);
+if (client) serveClient(app); // after the API, so /api/... never falls into index.html
 app.use(errorHandler);
 
 startCleanup(); // purge expired sessions now and hourly
+await seedAdmin(); // demo admin from ADMIN_USERNAME / ADMIN_PASSWORD, if set
 
 const PORT = process.env.PORT || 4000;
 app.listen(PORT, () => {

@@ -10,11 +10,8 @@
 import "dotenv/config";
 import readline from "node:readline";
 import { Writable } from "node:stream";
-import db from "../db.js";
-import { hashPassword } from "../auth.js";
+import { ROLES, addRole, createUserWithRole, findUser } from "../admin.js";
 import * as v from "../validate.js";
-
-const ROLES = ["inputer", "admin", "administrator", "manager"];
 
 function fail(message) {
   console.error(`\n${message}`);
@@ -54,15 +51,11 @@ try {
   fail(e.message);
 }
 
-const giveRole = db.prepare(
-  `INSERT OR IGNORE INTO user_roles (user_id, role_id)
-   VALUES (?, (SELECT id FROM roles WHERE name = ?))`
-);
-const existing = db.prepare("SELECT id FROM users WHERE username = ?").get(username);
+const existing = findUser(username);
 
 if (existing) {
   // Already registered: just add the role. Their password is NOT touched.
-  giveRole.run(existing.id, role);
+  addRole(existing.id, role);
   console.log(`"${username}" already exists. Added the "${role}" role.`);
 } else {
   const password = await askHidden("Password (min 8 characters): ");
@@ -74,13 +67,7 @@ if (existing) {
     fail(e.message);
   }
 
-  const hash = await hashPassword(password);
-  db.transaction(() => {
-    const { lastInsertRowid } = db
-      .prepare("INSERT INTO users (username, password_hash, created_at) VALUES (?, ?, ?)")
-      .run(username, hash, Date.now());
-    giveRole.run(lastInsertRowid, role);
-  })();
+  await createUserWithRole(username, password, role);
   console.log(`Created "${username}" with the "${role}" role.`);
 }
 rl.close();
