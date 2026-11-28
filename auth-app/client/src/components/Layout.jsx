@@ -2,7 +2,7 @@
 // <Outlet /> is where the current page (Overview, Security, Admin) is drawn.
 import { NavLink, Outlet } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext";
-import { hasAny, PANEL_ROLES } from "../auth/roles";
+import { DASHBOARD_ROLES, hasAny, PANEL_ROLES } from "../auth/roles";
 import Brand from "./Brand";
 import ThemeToggle from "./ThemeToggle";
 
@@ -22,8 +22,15 @@ export default function Layout() {
           <NavLink to="/" end>
             Overview
           </NavLink>
+          <NavLink to="/records">Records</NavLink>
+          <NavLink to="/keys">Public keys</NavLink>
           <NavLink to="/security">Security</NavLink>
           {hasAny(me.roles, PANEL_ROLES) && <NavLink to="/admin">Admin</NavLink>}
+          {hasAny(me.roles, DASHBOARD_ROLES) && (
+            <NavLink to="/dashboard" className="nav-dash">
+              Admin dashboard
+            </NavLink>
+          )}
         </nav>
 
         <div className="sidebar-foot">

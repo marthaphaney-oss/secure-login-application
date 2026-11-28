@@ -5,6 +5,7 @@ import { api } from "../api";
 import { useAuth } from "../auth/AuthContext";
 import { buildFactor, errMsg } from "../utils";
 import Field from "./Field";
+import PasswordInput from "./PasswordInput";
 
 export default function ManageTwoFactor({ notify }) {
   const { me, refresh, setBackupCodes } = useAuth();
@@ -85,8 +86,8 @@ export default function ManageTwoFactor({ notify }) {
               : "Confirm it's you. Your current backup codes will stop working."}
           </p>
           <Field label="Your password">
-            <input
-              type="password"
+            <PasswordInput
+              
               autoComplete="current-password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}

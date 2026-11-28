@@ -90,6 +90,18 @@ test("theme follows the system, can be toggled, and is remembered", async () => 
   await btn(page, "Switch to dark theme").click();
 });
 
+test("the eye button shows and hides what you type in a password box", async () => {
+  await page.goto("/login");
+  const box = field(page, "Password");
+  await box.fill("my-secret-pw");
+  await expect(box).toHaveAttribute("type", "password");
+  await page.getByRole("button", { name: "Show password" }).click();
+  await expect(box).toHaveAttribute("type", "text");
+  await expect(box).toHaveValue("my-secret-pw");
+  await page.getByRole("button", { name: "Hide password" }).click();
+  await expect(box).toHaveAttribute("type", "password");
+});
+
 test("a plain user has no Admin link and /admin sends them home", async () => {
   await register(page, "gus");
   await signIn(page, "gus");

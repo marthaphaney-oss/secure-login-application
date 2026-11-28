@@ -29,3 +29,21 @@ export async function createUserWithRole(username, password, role) {
     return lastInsertRowid;
   })();
 }
+
+// ---------- Roles ----------
+export const getRoles = (userId) =>
+  db
+    .prepare(
+      `SELECT r.name FROM roles r JOIN user_roles ur ON ur.role_id = r.id
+       WHERE ur.user_id = ? ORDER BY r.name`
+    )
+    .all(userId)
+    .map((r) => r.name);
+
+// Replace ALL of a user's roles with the given list (all-or-nothing)
+export function setRoles(userId, roleNames) {
+  db.transaction(() => {
+    db.prepare("DELETE FROM user_roles WHERE user_id = ?").run(userId);
+    for (const name of roleNames) giveRole.run(userId, name);
+  })();
+}

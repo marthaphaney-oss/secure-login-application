@@ -10,11 +10,13 @@ import { defineConfig } from "@playwright/test";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 export const E2E_DB = path.join(here, "..", "server", ".e2e-test.db");
+const E2E_AUDIT = path.join(here, "..", "server", ".e2e-audit.db");
 
 // Start every run with an empty database. (Config is also loaded by Playwright's
 // worker processes, which have TEST_WORKER_INDEX set. They must not delete it.)
 if (process.env.TEST_WORKER_INDEX === undefined) {
-  for (const ext of ["", "-wal", "-shm"]) fs.rmSync(E2E_DB + ext, { force: true });
+  for (const file of [E2E_DB, E2E_AUDIT])
+    for (const ext of ["", "-wal", "-shm"]) fs.rmSync(file + ext, { force: true });
 }
 
 export default defineConfig({
@@ -34,6 +36,8 @@ export default defineConfig({
       env: {
         PORT: "4100",
         DB_PATH: E2E_DB,
+        AUDIT_DB_PATH: E2E_AUDIT, // never touch the real audit.db
+        SEED_DEMO_PASSWORD: "correct-horse-1", // demo_inputer / demo_manager / demo_admin / demo_administrator
         PEPPER: "e2e-pepper-e2e-pepper-e2e-pepper-0123",
         TOTP_ENC_KEY: "e2e-enc-key-e2e-enc-key-e2e-enc-key-0123",
         NODE_ENV: "test",

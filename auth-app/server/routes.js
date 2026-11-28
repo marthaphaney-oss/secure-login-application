@@ -19,13 +19,20 @@ import { authenticate, hasRole } from "./middleware.js";
 import { HttpError, asyncHandler } from "./http.js";
 import * as v from "./validate.js";
 import { SESSION_MS, sessionCookie, clearCookieOptions } from "./config.js";
+import { logEvent, recordDeletedUser } from "./audit.js";
+import { getSettings } from "./settings.js";
+import { getRoles } from "./admin.js";
 
 const router = express.Router();
-const MAX_FAILED = 5;
-const LOCK_MS = 15 * 60 * 1000; // 15 minutes
+// Lockout limits come from the settings table (administrator can change them)
 const MAX_2FA_ATTEMPTS = 5; // wrong codes allowed per login attempt
 
 // ---------- Helpers ----------
+
+// Write to the audit trail as the signed-in user (or an explicit actor)
+const note = (req, action, target = "", detail = "", actor) =>
+  logEvent({ actor: actor ?? req.user?.username ?? "anonymous", action, target, detail, ip: req.ip });
+
 
 // One place that creates a user + gives them the default role.
 // A transaction means both inserts succeed together or neither happens,
@@ -63,7 +70,9 @@ function recordFailedAttempt(user) {
   const lockExpired = user.locked_until && user.locked_until <= Date.now();
   const previous = lockExpired ? 0 : user.failed_attempts;
   const attempts = previous + 1;
-  const lock = attempts >= MAX_FAILED ? Date.now() + LOCK_MS : null;
+  const { max_failed_logins, lock_minutes } = getSettings();
+  const lock = attempts >= max_failed_logins ? Date.now() + lock_minutes * 60_000 : null;
+  if (lock) logEvent({ actor: user.username, action: "account_locked", detail: { minutes: lock_minutes } });
   db.prepare(
     "UPDATE users SET failed_attempts = ?, locked_until = ? WHERE id = ?"
   ).run(attempts, lock, user.id);
@@ -123,6 +132,7 @@ router.post(
     const password = v.newPassword(b.password);
 
     const userId = await createUser(username, password);
+    note(req, "register", username, "", username);
     res.json({ ok: true, userId });
   })
 );
@@ -138,13 +148,17 @@ router.post(
     const user = db
       .prepare("SELECT * FROM users WHERE username = ?")
       .get(username);
-    if (!user) throw new HttpError(401, "Invalid credentials");
+    if (!user) {
+      note(req, "login_failed", username, "unknown user", username);
+      throw new HttpError(401, "Invalid credentials");
+    }
 
     assertNotLocked(user);
 
     const ok = await verifyPassword(password, user.password_hash);
     if (!ok) {
       recordFailedAttempt(user);
+      note(req, "login_failed", username, "wrong password", username);
       throw new HttpError(401, "Invalid credentials");
     }
 
@@ -165,7 +179,9 @@ router.post(
     // No 2FA — issue session directly
     const sid = createSession(user.id, SESSION_MS);
     res.cookie("sid", sid, sessionCookie);
-    res.json({ ok: true });
+    note(req, "login", user.username, "password", user.username);
+    // The mobile app asks (X-Client: mobile) for the token in the body, since it keeps it itself
+    res.json(req.get("x-client") === "mobile" ? { ok: true, token: sid } : { ok: true });
   })
 );
 
@@ -188,6 +204,7 @@ router.post(
       .get(pending.user_id);
 
     if (!checkSecondFactor(user, factor)) {
+      note(req, "login_2fa_failed", user.username, "", user.username);
       // Wrong (or already-used) code: count it against THIS pending login.
       const attempts = pending.attempts + 1;
       if (attempts >= MAX_2FA_ATTEMPTS) {
@@ -205,7 +222,8 @@ router.post(
     db.prepare("DELETE FROM pending_2fa WHERE id = ?").run(pendingKey);
     const sid = createSession(user.id, SESSION_MS);
     res.cookie("sid", sid, sessionCookie);
-    res.json({ ok: true });
+    note(req, "login", user.username, factor.backupCode ? "2fa backup code" : "2fa code", user.username);
+    res.json(req.get("x-client") === "mobile" ? { ok: true, token: sid } : { ok: true });
   })
 );
 
@@ -249,6 +267,7 @@ router.post(
       "UPDATE users SET totp_enabled = 1, totp_last_step = ? WHERE id = ?"
     ).run(step, user.id);
 
+    note(req, "2fa_enabled", user.username);
     res.json({ ok: true, backupCodes: issueBackupCodes(user.id) });
   })
 );
@@ -311,10 +330,11 @@ router.post(
       // A security setting changed: end every OTHER session of this user.
       db.prepare("DELETE FROM sessions WHERE user_id = ? AND id != ?").run(
         user.id,
-        hashToken(req.cookies.sid) // sessions are stored hashed
+        hashToken(req.sessionToken) // sessions are stored hashed
       );
     });
     turnOff();
+    note(req, "2fa_disabled", user.username);
     res.json({ ok: true });
   })
 );
@@ -324,8 +344,8 @@ router.post(
   "/logout",
   authenticate,
   asyncHandler(async (req, res) => {
-    const sid = req.cookies?.sid;
-    if (sid) destroySession(sid);
+    if (req.sessionToken) destroySession(req.sessionToken);
+    note(req, "logout", req.user.username);
     res.clearCookie("sid", clearCookieOptions);
     res.json({ ok: true });
   })
@@ -361,6 +381,7 @@ router.post(
     const password = v.newPassword(b.password);
 
     const userId = await createUser(username, password);
+    note(req, "user_created", username, "role inputer");
     res.json({ ok: true, userId });
   })
 );
@@ -400,7 +421,7 @@ router.delete(
       throw new HttpError(400, "You cannot delete your own account");
 
     // 2. Does the target exist?
-    const target = db.prepare("SELECT id FROM users WHERE id = ?").get(id);
+    const target = db.prepare("SELECT id, username, created_at FROM users WHERE id = ?").get(id);
     if (!target) throw new HttpError(404, "User not found");
 
     // 3. Only plain inputers may be deleted (not admins or managers)
@@ -414,6 +435,17 @@ router.delete(
       .map((r) => r.name);
     if (roles.some((name) => name !== "inputer"))
       throw new HttpError(403, "Only inputer accounts can be deleted");
+
+    // Write the audit trail FIRST (separate database): the evidence must exist
+    // even if something goes wrong right after.
+    recordDeletedUser({
+      originalId: target.id,
+      username: target.username,
+      roles: getRoles(id),
+      createdAt: target.created_at,
+      deletedBy: req.user.username,
+    });
+    note(req, "user_deleted", target.username);
 
     // ON DELETE CASCADE removes their roles, sessions, pending 2FA and backup codes
     db.prepare("DELETE FROM users WHERE id = ?").run(id);

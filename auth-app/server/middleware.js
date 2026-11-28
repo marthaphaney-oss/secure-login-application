@@ -2,8 +2,12 @@ import db from "./db.js";
 import { getSession } from "./auth.js";
 
 export function authenticate(req, res, next) {
-  const sid = req.cookies?.sid;
+  // Browsers send the session in a cookie. The mobile app can't rely on cookies,
+  // so it sends the same token as "Authorization: Bearer <token>".
+  const bearer = /^Bearer ([a-f0-9]{64})$/.exec(req.get("authorization") || "");
+  const sid = req.cookies?.sid || bearer?.[1];
   if (!sid) return res.status(401).json({ error: "Not authenticated" });
+  req.sessionToken = sid;
   const session = getSession(sid);
   if (!session) return res.status(401).json({ error: "Session expired" });
 

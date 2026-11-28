@@ -1,6 +1,7 @@
 // Overview.jsx — the home page after sign-in.
 import { Link } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext";
+import { CAPABILITIES } from "../auth/roles";
 import Alert from "../components/Alert";
 
 export default function Overview() {
@@ -32,6 +33,15 @@ export default function Overview() {
               </span>
             ))}
           </div>
+        </section>
+
+        <section className="panel">
+          <h2>What your roles allow</h2>
+          <ul className="plain-list">
+            {[...new Set(roles.flatMap((r) => CAPABILITIES[r] || []))].map((c) => (
+              <li key={c}>{c}</li>
+            ))}
+          </ul>
         </section>
 
         <section className="panel">

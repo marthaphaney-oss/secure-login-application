@@ -303,7 +303,7 @@ dialog .row { justify-content: flex-end; }
   .auth-main { padding-top: 4rem; align-items: start; min-height: calc(100vh - 4.5rem); }
   .auth-theme { top: 0.75rem; }
 
-  .app { grid-template-columns: 1fr; }
+  .app { grid-template-columns: minmax(0, 1fr); } /* minmax(0,...) lets a wide menu scroll inside itself instead of stretching the page */
   .sidebar {
     position: static; height: auto;
     flex-direction: row; flex-wrap: wrap; align-items: center; gap: 0.75rem 1rem;
@@ -324,3 +324,65 @@ dialog .row { justify-content: flex-end; }
   *, *::before, *::after { transition: none !important; animation: none !important; }
   .key .draw { stroke-dashoffset: 0; }
 }
+
+/* =========================================================
+   Added for the admin features
+   ========================================================= */
+textarea, select {
+  width: 100%;
+  padding: 0.65rem 0.85rem;
+  font: inherit; color: var(--text);
+  background: var(--field);
+  border: 1px solid var(--line-strong); border-radius: var(--radius);
+}
+textarea:focus-visible, select:focus-visible { outline: none; border-color: var(--focus); box-shadow: 0 0 0 3px color-mix(in srgb, var(--focus) 28%, transparent); }
+input[type="file"] { padding: 0.5rem; }
+input[type="checkbox"] { width: auto; }
+
+.mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+.small { font-size: 0.85rem; }
+.wrap { overflow-wrap: anywhere; word-break: break-all; }
+.row.between { justify-content: space-between; align-items: center; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.plain-list { margin: 0; padding-left: 1.2rem; display: grid; gap: 0.35rem; }
+.page-wide { max-width: 72rem; }
+.badge-bad { background: var(--danger-bg); color: var(--danger); border-color: var(--danger-line); }
+
+.table-wrap { overflow-x: auto; margin-top: 1rem; }
+.table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+.table th { text-align: left; font-weight: 600; color: var(--text-2); padding: 0.55rem 0.75rem; border-bottom: 1px solid var(--line-strong); white-space: nowrap; }
+.table td { padding: 0.6rem 0.75rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+.table td.mono { font-size: 0.8rem; }
+
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: 1rem; margin-bottom: 1.5rem; }
+.stat { display: grid; gap: 0.15rem; padding: 1rem 1.1rem; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); }
+.stat-value { font-size: 2rem; font-weight: 700; line-height: 1.1; color: var(--accent-text); }
+.stat-label { color: var(--text-2); }
+
+.log { margin: 1rem 0 0; padding-left: 1.4rem; display: grid; gap: 0.6rem; font-size: 0.85rem; }
+
+.role-set { border: 0; padding: 0; margin: 0.5rem 0 0; display: flex; flex-wrap: wrap; gap: 0.35rem 1.1rem; }
+.check { display: inline-flex; align-items: center; gap: 0.4rem; font-weight: 400; }
+
+/* The Admin Dashboard has its own accent (blue), so it never looks like the everyday app */
+:root[data-theme="dark"] .dash { --accent: #6ab0f3; --accent-hover: #86c0f7; --on-accent: #06121f; --accent-text: #8cc4f7; --focus: #8cc4f7; }
+:root[data-theme="light"] .dash { --accent: #1f6fc2; --accent-hover: #195ca2; --on-accent: #ffffff; --accent-text: #1a5ba3; --focus: #1f6fc2; }
+.dash .sidebar { background: color-mix(in srgb, var(--accent) 7%, var(--panel)); }
+.dash-tag { margin-top: 0.75rem; display: inline-block; padding: 0.15rem 0.6rem; border-radius: 999px; font-size: 0.8rem; font-weight: 600; color: var(--on-accent); background: var(--accent); }
+.nav a.nav-dash { margin-top: 0.5rem; border: 1px dashed var(--line-strong); }
+.sidebar-foot a.btn { text-align: center; text-decoration: none; }
+
+.panel p + .facts, .panel .muted + .facts { margin-top: 1rem; }
+.mono { overflow-wrap: anywhere; }
+.user-list li > div { min-width: 0; }
+
+/* Password box with a show/hide eye button */
+.pw { position: relative; }
+.pw input { padding-right: 3rem; }
+.pw-toggle {
+  position: absolute; top: 50%; right: 0.3rem; transform: translateY(-50%);
+  display: grid; place-items: center; width: 2.4rem; height: 2.4rem;
+  color: var(--text-2); background: transparent; border: 0; border-radius: var(--radius); cursor: pointer;
+}
+.pw-toggle:hover { color: var(--text); background: var(--panel-2); }
+.pw-toggle:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }

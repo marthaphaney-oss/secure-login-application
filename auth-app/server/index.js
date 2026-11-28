@@ -7,7 +7,11 @@ import routes from "./routes.js";
 import { startCleanup } from "./auth.js";
 import { notFound, errorHandler } from "./http.js";
 import { isProd } from "./config.js";
-import { seedAdmin } from "./seed.js";
+import { seedAdmin, seedDemo } from "./seed.js";
+import { startBackupScheduler } from "./backup.js";
+import adminRoutes from "./adminRoutes.js";
+import recordRoutes from "./recordRoutes.js";
+import keyRoutes from "./keyRoutes.js";
 import { findClientBuild, serveClient } from "./web.js";
 
 const app = express();
@@ -32,6 +36,11 @@ app.use(
   })
 );
 
+// A few routes legitimately receive bigger bodies (uploading a backup file to
+// restore, or a PGP public key). These parsers run FIRST; the global small one
+// below skips any request that has already been parsed.
+app.use("/api/admin/restore", express.json({ limit: "5mb" }));
+app.use("/api/keys", express.json({ limit: "200kb" }));
 app.use(express.json({ limit: "10kb" })); // auth bodies are tiny; refuse big ones
 app.use(cookieParser());
 
@@ -51,6 +60,9 @@ const registerLimiter = rateLimit({
 });
 app.use("/api/register", registerLimiter);
 
+app.use("/api/admin", adminRoutes);
+app.use("/api/records", recordRoutes);
+app.use("/api/keys", keyRoutes);
 app.use("/api", routes);
 
 // Order matters: these two go AFTER all routes.
@@ -60,6 +72,8 @@ app.use(errorHandler);
 
 startCleanup(); // purge expired sessions now and hourly
 await seedAdmin(); // demo admin from ADMIN_USERNAME / ADMIN_PASSWORD, if set
+await seedDemo(); // one demo user per role + sample records, if SEED_DEMO_PASSWORD is set
+startBackupScheduler(); // automatic backups, following the settings
 
 const PORT = process.env.PORT || 4000;
 app.listen(PORT, () => {

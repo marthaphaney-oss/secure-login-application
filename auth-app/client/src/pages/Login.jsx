@@ -6,6 +6,7 @@ import Alert from "../components/Alert";
 import AuthShell from "../components/AuthShell";
 import Field from "../components/Field";
 import { errMsg } from "../utils";
+import PasswordInput from "../components/PasswordInput";
 
 export default function Login() {
   const { me, pendingId, login, register } = useAuth();
@@ -78,8 +79,8 @@ export default function Login() {
           label="Password"
           hint={isRegistering ? "At least 8 characters." : undefined}
         >
-          <input
-            type="password"
+          <PasswordInput
+            
             autoComplete={isRegistering ? "new-password" : "current-password"}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
@@ -88,8 +89,8 @@ export default function Login() {
         </Field>
         {isRegistering && (
           <Field label="Confirm password">
-            <input
-              type="password"
+            <PasswordInput
+              
               autoComplete="new-password"
               value={confirm}
               onChange={(e) => setConfirm(e.target.value)}

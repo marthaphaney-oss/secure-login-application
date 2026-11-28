@@ -7,6 +7,7 @@ import Alert from "../components/Alert";
 import ConfirmDialog from "../components/ConfirmDialog";
 import Field from "../components/Field";
 import { errMsg } from "../utils";
+import PasswordInput from "../components/PasswordInput";
 
 function AddUserPanel({ onDone, onMessage, onError }) {
   const [username, setUsername] = useState("");
@@ -33,8 +34,8 @@ function AddUserPanel({ onDone, onMessage, onError }) {
           <input value={username} onChange={(e) => setUsername(e.target.value)} required />
         </Field>
         <Field label="Password" hint="At least 8 characters.">
-          <input
-            type="password"
+          <PasswordInput
+            
             autoComplete="new-password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}

@@ -61,6 +61,44 @@ db.exec(`
     FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
   );
   CREATE INDEX IF NOT EXISTS idx_backup_codes_user ON backup_codes(user_id);
+
+  -- System settings the administrator can change (and a restore can bring back)
+  CREATE TABLE IF NOT EXISTS settings (
+    key TEXT PRIMARY KEY,
+    value TEXT NOT NULL
+  );
+
+  -- The business "records" that users enter (what the system is FOR)
+  CREATE TABLE IF NOT EXISTS records (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    title TEXT NOT NULL,
+    body TEXT NOT NULL DEFAULT '',
+    created_by TEXT NOT NULL,
+    created_at INTEGER NOT NULL,
+    updated_by TEXT,
+    updated_at INTEGER
+  );
+
+  -- Snapshots of the system (taken by button or by schedule)
+  CREATE TABLE IF NOT EXISTS backups (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    created_at INTEGER NOT NULL,
+    created_by TEXT NOT NULL,
+    trigger TEXT NOT NULL,       -- manual | scheduled | pre-restore
+    summary TEXT NOT NULL,       -- JSON: how many users/records/...
+    content TEXT NOT NULL        -- JSON: the snapshot itself
+  );
+
+  -- PUBLIC PGP keys people upload (never private keys)
+  CREATE TABLE IF NOT EXISTS pgp_keys (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL UNIQUE,
+    fingerprint TEXT NOT NULL UNIQUE,
+    identities TEXT NOT NULL,    -- "Name <email>" lines from the key
+    armored TEXT NOT NULL,
+    created_at INTEGER NOT NULL,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+  );
 `);
 
 // ---- Migrations: add new columns to databases created by older versions ----

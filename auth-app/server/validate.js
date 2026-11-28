@@ -84,3 +84,38 @@ export function secondFactor(b) {
   if (b.token !== undefined) return { token: totpCode(b.token) };
   throw bad("code or backupCode required");
 }
+
+// ---------- Added for the admin features ----------
+
+// A whole number within limits. Accepts 5 or "5" (forms send strings).
+export function int(value, name, min, max) {
+  const n = typeof value === "string" && value.trim() !== "" ? Number(value) : value;
+  if (!Number.isInteger(n) || n < min || n > max)
+    throw bad(`${name} must be a whole number from ${min} to ${max}`);
+  return n;
+}
+
+// An id from the URL or body (records, backups, keys)
+export function numId(value, name = "id") {
+  const s = typeof value === "number" ? String(value) : value;
+  if (typeof s !== "string" || !/^\d{1,9}$/.test(s) || Number(s) < 1) throw bad(`invalid ${name}`);
+  return Number(s);
+}
+
+// A list of role names, each one known, no duplicates, at least one.
+export function roleNames(value, allowed) {
+  if (!Array.isArray(value) || value.length === 0 || value.length > allowed.length)
+    throw bad("roles must be a non-empty list");
+  for (const r of value) if (typeof r !== "string" || !allowed.includes(r)) throw bad(`unknown role: ${String(r).slice(0, 30)}`);
+  if (new Set(value).size !== value.length) throw bad("roles contains duplicates");
+  return value;
+}
+
+// A record entered by a user
+export function recordInput(b) {
+  if (typeof b.title !== "string" || b.title.trim().length < 1 || b.title.trim().length > 100)
+    throw bad("title must be 1-100 characters");
+  const text = b.body ?? "";
+  if (typeof text !== "string" || text.length > 2000) throw bad("body must be at most 2000 characters");
+  return { title: b.title.trim(), body: text };
+}
